@@ -15,7 +15,7 @@ jobs:
   build:
     runs-on: macos-15
     env:
-      THEOS: ${{ runner.temp }}/theos
+      THEOS: /tmp/theos
 
     steps:
       - name: Checkout repository
@@ -29,9 +29,10 @@ jobs:
       - name: Setup Theos & iOS SDKs
         run: |
           set -euo pipefail
+          rm -rf "$THEOS" /tmp/theos-sdks
           git clone --recursive --depth=1 https://github.com/theos/theos.git "$THEOS"
-          git clone --depth=1 https://github.com/theos/sdks.git "${RUNNER_TEMP}/theos-sdks"
-          cp -R "${RUNNER_TEMP}/theos-sdks"/*.sdk "$THEOS/sdks/"
+          git clone --depth=1 https://github.com/theos/sdks.git /tmp/theos-sdks
+          cp -R /tmp/theos-sdks/*.sdk "$THEOS/sdks/"
 
       - name: Install PoomSmart headers (YouTubeHeader & PSHeader)
         run: |
