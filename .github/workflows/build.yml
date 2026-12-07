@@ -13,9 +13,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
-    env:
-      THEOS: /tmp/theos
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
@@ -23,16 +21,11 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install build dependencies
-        run: brew install ldid dpkg xz
-
-      - name: Setup Theos & iOS SDKs
+      - name: Install Theos (Linux toolchain & iOS SDK)
         run: |
           set -euo pipefail
-          rm -rf "$THEOS" /tmp/theos-sdks
-          git clone --recursive --depth=1 https://github.com/theos/theos.git "$THEOS"
-          git clone --depth=1 https://github.com/theos/sdks.git /tmp/theos-sdks
-          cp -R /tmp/theos-sdks/*.sdk "$THEOS/sdks/"
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
 
       - name: Install PoomSmart headers (YouTubeHeader & PSHeader)
         run: |
