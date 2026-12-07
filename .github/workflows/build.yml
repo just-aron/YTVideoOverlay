@@ -1,0 +1,66 @@
+name: Build YTVideoOverlay DEB
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    env:
+      THEOS: ${{ runner.temp }}/theos
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: brew install ldid dpkg xz
+
+      - name: Setup Theos & iOS SDKs
+        run: |
+          set -euo pipefail
+          git clone --recursive --depth=1 https://github.com/theos/theos.git "$THEOS"
+          git clone --depth=1 https://github.com/theos/sdks.git "${RUNNER_TEMP}/theos-sdks"
+          cp -R "${RUNNER_TEMP}/theos-sdks"/*.sdk "$THEOS/sdks/"
+
+      - name: Install PoomSmart headers (YouTubeHeader & PSHeader)
+        run: |
+          set -euo pipefail
+          git clone --depth=1 https://github.com/PoomSmart/YouTubeHeader.git "$THEOS/include/YouTubeHeader"
+          git clone --depth=1 https://github.com/PoomSmart/PSHeader.git "$THEOS/include/PSHeader"
+
+      - name: Verify control file
+        run: |
+          if [ ! -f control ]; then
+            echo "::error::control 파일이 없습니다. control.example을 control로 복사한 뒤 커밋해 주세요."
+            exit 1
+          fi
+
+      - name: Build Rootful DEB
+        run: |
+          set -euo pipefail
+          make clean
+          make package FINALPACKAGE=1
+
+      - name: Build Rootless DEB
+        run: |
+          set -euo pipefail
+          make clean
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+
+      - name: List built packages
+        run: ls -lh packages/*.deb
+
+      - name: Upload DEB artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: YTVideoOverlay-debs
+          path: packages/*.deb
+          if-no-files-found: error
