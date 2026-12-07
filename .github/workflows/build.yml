@@ -1,4 +1,4 @@
-name: Build YTVideoOverlay DEB
+name: Build and Release YTVideoOverlay DEB
 
 on:
   push:
@@ -7,6 +7,9 @@ on:
       - master
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -36,12 +39,17 @@ jobs:
           git clone --depth=1 https://github.com/PoomSmart/YouTubeHeader.git "$THEOS/include/YouTubeHeader"
           git clone --depth=1 https://github.com/PoomSmart/PSHeader.git "$THEOS/include/PSHeader"
 
-      - name: Verify control file
+      - name: Verify control file and read version
+        id: meta
         run: |
+          set -euo pipefail
           if [ ! -f control ]; then
             echo "::error::control 파일이 없습니다. control.example을 control로 복사한 뒤 커밋해 주세요."
             exit 1
           fi
+          VERSION=$(grep -i '^Version:' control | head -n1 | cut -d':' -f2- | xargs)
+          VERSION="${VERSION:-1.0.0}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Build Rootful DEB
         run: |
@@ -64,3 +72,16 @@ jobs:
           name: YTVideoOverlay-debs
           path: packages/*.deb
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}-build.${{ github.run_number }}
+          name: YTVideoOverlay ${{ steps.meta.outputs.version }} (Build ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          files: packages/*.deb
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          generate_release_notes: true
+          make_latest: true
